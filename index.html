@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sổ Nhập Hàng</title>
+<meta name="theme-color" content="#10a37f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sổ Nhập Hàng">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html,body{height:100%}img{max-width:100%}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+    <symbol id="i-in" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v.01M18 14v.01"/></symbol>
+    <symbol id="i-debt" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.3 0 4 1.5 4.6 4"/></symbol>
+    <symbol id="i-jar" viewBox="0 0 24 24"><path d="M8 3h8v3H8z"/><path d="M7 6h10c1 1.5 2 3 2 5v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8c0-2 1-3.5 2-5z"/><path d="M9 13h6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.01"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-low" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17v.01"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+  </defs>
+</svg>
+
+<!-- AUTH -->
+<div id="auth" class="wrap">
+  <div class="box">
+    <div class="head">
+      <div class="logo"><svg class="i"><use href="#i-jar"/></svg></div>
+      <h1>Sổ Nhập Hàng</h1>
+      <p id="auth-sub">Đang tải…</p>
+    </div>
+    <form class="card" id="login-form" novalidate hidden>
+      <h2>Đăng nhập</h2>
+      <label class="f">Tên đăng nhập<input id="li-user" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label class="f">Mật khẩu<input id="li-pass" type="password" autocomplete="current-password"></label>
+      <p class="err" id="li-err" hidden></p>
+      <button class="btn block" type="submit">Đăng nhập</button>
+      <p class="hint">Chưa có tài khoản? Nhờ chủ app tạo cho bạn.</p>
+    </form>
+    <form class="card" id="setup-form" novalidate hidden>
+      <h2>Tạo tài khoản chủ app</h2>
+      <p class="hint">Lần đầu dùng app. Tài khoản này có toàn quyền và tạo được tài khoản cho người khác.</p>
+      <label class="f">Tên hiển thị<input id="su-name" placeholder="VD: Lâm"></label>
+      <label class="f">Tên đăng nhập<input id="su-user" autocapitalize="none" spellcheck="false" placeholder="VD: lam"></label>
+      <label class="f">Mật khẩu (ít nhất 6 ký tự)<input id="su-pass" type="password" autocomplete="new-password"></label>
+      <label class="f">Nhập lại mật khẩu<input id="su-pass2" type="password" autocomplete="new-password"></label>
+      <p class="err" id="su-err" hidden></p>
+      <button class="btn block" type="submit">Tạo tài khoản và vào app</button>
+    </form>
+    <div class="card" id="wait-owner" hidden>
+      <h2>Chủ app chưa tạo tài khoản</h2>
+      <p class="hint">Chủ app cần mở app một lần để tạo tài khoản đầu tiên, rồi cấp tài khoản cho bạn.</p>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" hidden>
+<div class="band">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><div class="logo"><svg class="i"><use href="#i-jar"/></svg></div><div><b>Sổ Nhập Hàng</b><small id="status">Đang tải…</small></div></div>
+      <div class="hdr-r"><button class="bell" id="bell" type="button" aria-label="Thông báo"><svg class="i"><use href="#i-bell"/></svg><span class="dot" id="bell-dot" hidden>0</span></button>
+      <button class="me-btn" id="me-btn" type="button" aria-label="Tài khoản của tôi"><span id="me-av"></span><span id="me-name"></span></button></div>
+    </div>
+    <div class="greet"><h1 id="greet-h">Tổng quan</h1><p id="greet-p"></p></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <!-- TỔNG QUAN -->
+  <section class="view" id="v-tong-quan">
+    <div class="hero">
+      <div>
+        <div class="lbl">Tiền dư</div>
+        <div class="big" id="k-left">0 đ</div>
+        <div class="eq">Tiền app trả về − các khoản bạn đã ghi trả NPP</div>
+      </div>
+      <div class="verdict" id="ov-verdict"></div>
+      <button class="verdict bad" id="ov-low" type="button" hidden style="border:0;font:inherit;font-weight:600;cursor:pointer;text-align:left;width:100%"></button>
+      <div class="stats">
+        <div class="stat g"><span class="l">Tiền app trả về</span><span class="v" id="k-income">0</span><span class="s" id="k-income-s">0 lần</span></div>
+        <div class="stat b"><span class="l">Đã trả NPP</span><span class="v" id="k-paid">0</span><span class="s" id="k-paid-s">0 lần</span></div>
+        <div class="stat r"><span class="l">Còn nợ NPP</span><span class="v" id="k-debt">0</span><span class="s">chưa trả</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="ico warn"><svg class="i"><use href="#i-jar"/></svg></div><div><h3>Tiền hàng trong kho</h3><div class="num" style="font-size:22px;font-weight:800" id="k-stockval">0 đ</div></div></div>
+      <p class="hint" id="k-stockqty"></p>
+      <div class="tbl"><table>
+        <thead><tr><th>Sản phẩm</th><th class="r">Số lọ</th><th class="r">Giá vốn/lọ</th><th class="r">Tiền hàng</th></tr></thead>
+        <tbody id="ov-stock"></tbody>
+      </table></div>
+      <p class="hint">Tiền hàng = giá nhập × số lọ. Giá vốn/lọ = giá nhập + (cước xe + phát sinh) chia đều cho số lọ của lần nhập đó.</p>
+    </div>
+    <div class="card" id="getting-started" hidden>
+      <h2>Bắt đầu trong 3 bước</h2>
+      <ol class="steps">
+        <li>Vào <b>Nhập hàng</b>, thêm sản phẩm và NPP ngay trong khung "Thêm nhanh".</li>
+        <li>Ghi mỗi lần nhập: số lọ, giá nhập, cước xe, chi phí phát sinh.</li>
+        <li>Khi app giao hàng trả tiền, vào <b>Tiền về</b> để nhập số tiền. Trả nợ NPP thì ghi ở <b>Công nợ</b>.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- NHẬP HÀNG -->
+  <section class="view" id="v-nhap-hang" hidden>
+    <form class="card" id="imp-form" novalidate>
+      <div class="card-h"><div class="ico"><svg class="i"><use href="#i-in"/></svg></div><h2>Ghi lần nhập hàng</h2></div>
+      <div class="row">
+        <label class="f">Ngày nhập<input type="date" id="imp-date"></label>
+        <label class="f">Nhà phân phối (NPP)<select id="imp-sup"></select></label>
+      </div>
+      <div class="quick" id="imp-quick">
+        <div class="t">Sản phẩm hoặc NPP chưa có? Thêm nhanh tại đây</div>
+        <label for="imp-newprod">Sản phẩm mới (tính theo lọ)</label>
+        <div class="newprod"><input id="imp-newprod" placeholder="VD: Mật ong rừng 500ml"><button type="button" class="btn sm" id="imp-newprod-add">+ Sản phẩm</button></div>
+        <label for="imp-newsup">NPP mới</label>
+        <div class="newprod"><input id="imp-newsup" placeholder="VD: NPP Minh Anh"><button type="button" class="btn sm" id="imp-newsup-add">+ NPP</button></div>
+      </div>
+      <h3>Hàng nhập</h3>
+      <div class="lines" id="imp-lines"></div>
+      <button type="button" class="link" id="imp-addline" style="justify-self:start">+ Thêm dòng hàng</button>
+      <div class="row">
+        <label class="f">Cước xe (đ)<input id="imp-freight" inputmode="numeric" data-money placeholder="0"></label>
+        <label class="f">Chi phí phát sinh (đ)<input id="imp-extra" inputmode="numeric" data-money placeholder="0"></label>
+      </div>
+      <div class="row">
+        <label class="f">Ghi chú phát sinh<input id="imp-extranote" placeholder="bốc xếp, gửi kho…"></label>
+        <label class="f">Ghi chú<input id="imp-note"></label>
+      </div>
+      <div class="calc" id="imp-calc"></div>
+      <button class="btn" type="submit">Lưu lần nhập</button>
+    </form>
+    <div class="card">
+      <h3>Các lần nhập</h3>
+      <div class="list" id="imp-list"></div>
+    </div>
+  </section>
+
+  <!-- THU -->
+  <section class="view" id="v-thu" hidden>
+    <form class="card" id="rc-form" novalidate>
+      <div class="card-h"><div class="ico"><svg class="i"><use href="#i-cash"/></svg></div><h2>Nhập tiền app giao hàng trả về</h2></div>
+      <div class="row">
+        <label class="f">Ngày nhận<input type="date" id="rc-date"></label>
+        <label class="f">App / đơn vị<input id="rc-src" list="rc-src-list" placeholder="Shopee, GHTK…"></label>
+      </div>
+      <label class="f">Số tiền nhận (đ)<input id="rc-amt" inputmode="numeric" data-money placeholder="0"></label>
+      <label class="f">Ghi chú<input id="rc-note" placeholder="mã đối soát, số đơn…"></label>
+      <button class="btn" type="submit">Lưu khoản thu</button>
+    </form>
+    <datalist id="rc-src-list"><option value="Shopee"><option value="TikTok Shop"><option value="Lazada"><option value="GHTK"><option value="GHN"><option value="Viettel Post"><option value="J&amp;T Express"><option value="Ahamove"></datalist>
+    <div class="card">
+      <h3>Các khoản đã nhận</h3>
+      <div class="list" id="rc-list"></div>
+    </div>
+  </section>
+
+  <!-- CÔNG NỢ -->
+  <section class="view" id="v-cong-no" hidden>
+    <div class="card">
+      <div class="card-h"><div class="ico bad"><svg class="i"><use href="#i-debt"/></svg></div><h2>Công nợ nhà phân phối</h2></div>
+      <div class="tbl"><table>
+        <thead><tr><th>NPP</th><th class="r">Ghi nợ</th><th class="r">Đã trả</th><th class="r">Còn nợ</th></tr></thead>
+        <tbody id="debt-table"></tbody>
+      </table></div>
+      <p class="hint">Ghi nợ = nợ đầu kỳ + tiền hàng mỗi lần nhập. Nợ chỉ giảm khi bạn ghi thanh toán bên dưới. Tiền app trả về không tự trừ vào nợ. Cước xe và phát sinh không tính vào nợ NPP.</p>
+    </div>
+    <form class="card" id="pay-form" novalidate>
+      <div class="card-h"><div class="ico blue"><svg class="i"><use href="#i-cash"/></svg></div><h2>Ghi thanh toán cho NPP</h2></div>
+      <div class="row">
+        <label class="f">Ngày<input type="date" id="pay-date"></label>
+        <label class="f">NPP<select id="pay-sup"></select></label>
+      </div>
+      <label class="f">Số tiền (đ)<input id="pay-amt" inputmode="numeric" data-money placeholder="0"></label>
+      <label class="f">Ghi chú<input id="pay-note" placeholder="chuyển khoản, tiền mặt…"></label>
+      <button class="btn" type="submit">Lưu thanh toán</button>
+    </form>
+    <div class="card">
+      <h3>Lịch sử thanh toán</h3>
+      <div class="list" id="pay-list"></div>
+    </div>
+    <form class="card" id="sup-form" novalidate>
+      <h3>Thêm NPP</h3>
+      <div class="row">
+        <label class="f">Tên NPP<input id="sup-name"></label>
+        <label class="f">Điện thoại<input id="sup-phone" inputmode="tel"></label>
+      </div>
+      <label class="f">Nợ đầu kỳ (đ)<input id="sup-open" inputmode="numeric" data-money placeholder="0"></label>
+      <button class="btn ghost" type="submit">Thêm NPP</button>
+    </form>
+  </section>
+
+  <!-- SẢN PHẨM -->
+  <section class="view" id="v-san-pham" hidden>
+    <form class="card" id="prod-form" novalidate>
+      <div class="card-h"><div class="ico warn"><svg class="i"><use href="#i-tag"/></svg></div><h2>Thêm sản phẩm mới</h2></div>
+      <div class="row">
+        <label class="f">Tên sản phẩm<input id="prod-name" placeholder="VD: Mật ong rừng 500ml"></label>
+        <label class="f">Giá bán dự kiến/lọ (không bắt buộc)<input id="prod-price" inputmode="numeric" data-money placeholder="0"></label>
+      </div>
+      <button class="btn" type="submit">Thêm sản phẩm</button>
+    </form>
+    <div class="card">
+      <h3>Danh sách sản phẩm</h3>
+      <p class="hint">Nhập số lọ đang còn khi bạn kiểm kho, và mức muốn được báo. Mỗi lần nhập hàng, số tồn tự cộng thêm số lọ nhập.</p>
+      <div class="list" id="prod-list"></div>
+    </div>
+  </section>
+
+  <!-- ĐƠN HÀNG & QUẢNG CÁO (chủ app + quản lý) -->
+  <section class="view" id="v-don-qc" hidden>
+    <div class="card">
+      <div class="card-h"><div class="ico blue"><svg class="i"><use href="#i-chart"/></svg></div><h2>Đơn hàng &amp; quảng cáo</h2></div>
+      <div class="chips" id="st-chips">
+        <button type="button" data-range="today">Hôm nay</button><button type="button" data-range="yesterday">Hôm qua</button><button type="button" data-range="7">7 ngày</button><button type="button" data-range="30">30 ngày</button><button type="button" data-range="month">Tháng này</button>
+      </div>
+      <div class="row">
+        <label class="f">Từ ngày<input type="date" id="st-from"></label>
+        <label class="f">Đến ngày<input type="date" id="st-to"></label>
+        <button class="btn" type="button" id="st-load" style="flex:0 0 auto">Xem số liệu</button>
+      </div>
+      <p class="hint" id="st-status">Chọn khoảng ngày rồi bấm Xem số liệu.</p>
+      <div class="warnbox" id="st-errors" hidden></div>
+    </div>
+    <div id="st-body" hidden>
+      <div class="kpis6" id="st-kpis"></div>
+      <div class="card"><h3>Doanh thu và chi quảng cáo theo ngày</h3><div class="chart" id="st-chart"></div>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Doanh thu</span><span><i style="background:var(--warn)"></i>Chi quảng cáo</span></div></div>
+      <div class="card"><h3>Nhân viên chốt đơn</h3><div class="tbl"><table><thead><tr><th>Nhân viên</th><th class="r">Đơn</th><th class="r">Huỷ</th><th class="r">Hoàn</th><th class="r">Doanh thu</th><th class="r">Thiếu thông tin</th></tr></thead><tbody id="st-staff"></tbody></table></div>
+        <p class="hint">Đơn "thiếu thông tin" là đơn thiếu một trong: tên khách, số điện thoại đúng 10 số, địa chỉ, sản phẩm, giá tiền, người chốt.</p></div>
+      <div class="card"><h3>Chiến dịch quảng cáo</h3><div class="tbl"><table><thead><tr><th>Chiến dịch</th><th class="r">Chi</th><th class="r">Tin nhắn</th><th class="r">Giá/tin</th><th class="r">Đơn</th><th class="r">Doanh thu</th><th class="r">ROAS</th></tr></thead><tbody id="st-camps"></tbody></table></div>
+        <p class="hint" id="st-linkhint"></p></div>
+      <div class="card"><h3>Trạng thái đơn</h3><div class="statusbars" id="st-status-list"></div></div>
+      <div class="card"><h3>Đơn thiếu thông tin</h3><div class="list" id="st-incomplete"></div></div>
+    </div>
+  </section>
+
+  <!-- THÔNG BÁO -->
+  <section class="view" id="v-thong-bao" hidden>
+    <div class="card" id="low-card">
+      <div class="card-h"><div class="ico bad"><svg class="i"><use href="#i-low"/></svg></div><h2>Sắp hết hàng, cần nhập thêm</h2></div>
+      <div class="list" id="low-list"></div>
+      <p class="hint">Đặt "Tồn thực tế" và "Báo khi còn" cho từng sản phẩm ở mục Sản phẩm.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="ico blue"><svg class="i"><use href="#i-bell"/></svg></div><h2>Hoạt động gần đây</h2></div>
+      <div class="list" id="nt-list"></div>
+      <p class="hint">Mọi người dùng app đều thấy thông báo khi có nhập hàng, trả nợ NPP, tiền về, hoặc sản phẩm sắp hết. Thông báo hiện ngay khi đang mở app.</p>
+    </div>
+  </section>
+
+  <!-- TÀI KHOẢN (chủ app) -->
+  <section class="view" id="v-tai-khoan" hidden>
+    <form class="card" id="acc-form" novalidate>
+      <div class="card-h"><div class="ico blue"><svg class="i"><use href="#i-users"/></svg></div><h2>Tạo tài khoản cho người khác</h2></div>
+      <div class="row">
+        <label class="f">Tên hiển thị<input id="ac-name" placeholder="VD: Chị Hoa"></label>
+        <label class="f">Tên đăng nhập<input id="ac-user" autocapitalize="none" spellcheck="false" placeholder="VD: hoa"></label>
+      </div>
+      <div class="row">
+        <label class="f">Mật khẩu (ít nhất 6 ký tự)<input id="ac-pass" type="text" autocomplete="off"></label>
+        <label class="f">Quyền<select id="ac-role"><option value="staff">Nhân viên: xem và ghi số liệu</option><option value="manager">Quản lý: thêm xem Đơn hàng &amp; QC, xoá số liệu</option><option value="owner">Chủ app: toàn quyền</option></select></label>
+      </div>
+      <p class="err" id="ac-err" hidden></p>
+      <button class="btn" type="submit">Tạo tài khoản</button>
+      <p class="hint">Gửi tên đăng nhập và mật khẩu cho người đó. Nhân viên không xoá được số liệu và không thấy mục Đơn hàng &amp; QC. Quản lý xem được Đơn hàng &amp; QC. Chỉ chủ app quản lý tài khoản.</p>
+    </form>
+    <div class="card">
+      <h3>Tất cả tài khoản</h3>
+      <div class="list" id="acc-list"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Các mục">
+  <div class="bar" role="tablist">
+    <button role="tab" data-v="tong-quan" aria-selected="true"><svg class="i"><use href="#i-home"/></svg><span>Tổng quan</span></button>
+    <button role="tab" data-v="nhap-hang"><svg class="i"><use href="#i-in"/></svg><span>Nhập hàng</span></button>
+    <button role="tab" data-v="thu"><svg class="i"><use href="#i-cash"/></svg><span>Tiền về</span></button>
+    <button role="tab" data-v="cong-no"><svg class="i"><use href="#i-debt"/></svg><span>Công nợ</span></button>
+    <button role="tab" data-v="don-qc" id="nav-stats" hidden><svg class="i"><use href="#i-chart"/></svg><span>Đơn &amp; QC</span></button>
+    <button role="tab" data-v="san-pham"><svg class="i"><use href="#i-tag"/></svg><span>Sản phẩm</span></button>
+  </div>
+</nav>
+</div>
+
+<!-- PROFILE SHEET -->
+<div class="sheet-bg" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Tài khoản của tôi">
+    <div class="grab"></div>
+    <div class="who"><span id="sh-av"></span><div><b id="sh-name"></b><span class="pill" id="sh-role"></span> <span class="hint" id="sh-user"></span></div></div>
+    <div class="row">
+      <label class="btn ghost sm" style="flex:0 0 auto" for="sh-file">Đổi ảnh đại diện</label>
+      <button class="btn ghost sm" style="flex:0 0 auto" id="sh-noav" type="button">Bỏ ảnh</button>
+      <input type="file" id="sh-file" accept="image/*" hidden>
+    </div>
+    <label class="f">Tên hiển thị<div class="newprod"><input id="sh-newname"><button class="btn sm" id="sh-savename" type="button">Lưu</button></div></label>
+    <details>
+      <summary>Đổi mật khẩu</summary>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <label class="f">Mật khẩu hiện tại<input id="sh-old" type="password" autocomplete="current-password"></label>
+        <label class="f">Mật khẩu mới<input id="sh-new" type="password" autocomplete="new-password"></label>
+        <p class="err" id="sh-err" hidden></p>
+        <button class="btn sm" id="sh-savepw" type="button">Đổi mật khẩu</button>
+      </div>
+    </details>
+    <div class="card" id="push-card" style="box-shadow:none;background:var(--surface2)">
+      <div class="card-h"><div class="ico blue"><svg class="i"><use href="#i-bell"/></svg></div><div><b>Thông báo đẩy</b><div class="hint" id="push-state">Đang kiểm tra…</div></div></div>
+      <p class="hint" id="ios-hint" hidden>Trên iPhone: mở app bằng Safari, bấm nút Chia sẻ rồi chọn <b>Thêm vào MH chính</b>. Sau đó mở app từ biểu tượng ngoài màn hình chính và bấm nút dưới đây (cần iOS 16.4 trở lên).</p>
+      <button class="btn sm" id="push-btn" type="button">Bật thông báo trên máy này</button>
+    </div>
+    <button class="btn ghost" id="sh-accounts" type="button"><svg class="i"><use href="#i-users"/></svg>Quản lý tài khoản</button>
+    <div class="row">
+      <button class="btn danger" id="sh-logout" type="button">Đăng xuất</button>
+      <button class="btn" id="sh-close" type="button">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<div class="banner" id="banner" hidden></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
