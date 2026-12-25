@@ -217,3 +217,7 @@ nav.tabs .bar.six button{font-size:10px;letter-spacing:-.01em;padding-inline:0}
 .plbar>div{height:100%;min-width:2px}
 #pl-card h3{margin-top:16px}
 .stat .v.neg{color:var(--bad)}
+/* iPhone: ô ngày có bề rộng tối thiểu riêng, làm tràn sang ô bên cạnh */
+label.f{min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
