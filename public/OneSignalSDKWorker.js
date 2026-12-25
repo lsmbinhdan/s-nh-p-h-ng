@@ -1,7 +1,7 @@
 // Service worker duy nhất của app: thông báo đẩy OneSignal + lưu sẵn vỏ app để mở nhanh. Không đổi tên file này.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "snh-shell-v1";
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.json", "/icons/icon-192.png"])).catch(() => {})); self.skipWaiting(); });
+const CACHE = "snh-shell-v2";
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.json", "/icons/icon-192.png?v=2"])).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", (e) => {
   const r = e.request; const u = new URL(r.url);

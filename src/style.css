@@ -190,3 +190,12 @@ nav.tabs .bar{grid-template-columns:repeat(var(--tabs,5),minmax(0,1fr))}
 .banner b{display:block;font-size:14px}.banner span{font-size:13px;color:var(--muted)}
 @media (max-width:520px){.kpis6{grid-template-columns:repeat(2,minmax(0,1fr))}}
 nav.tabs .bar.six button{font-size:10px;letter-spacing:-.01em;padding-inline:0}
+/* Ảnh nền riêng (ảnh cưới), mờ phía sau nội dung */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(color-mix(in srgb,var(--bg) 78%,transparent),color-mix(in srgb,var(--bg) 90%,transparent)),url(/bg.jpg) center 20%/cover no-repeat}
+body{background:var(--bg)}
+html{background:var(--bg)}
+body{position:relative;isolation:isolate}
+#auth{background:transparent}
+#auth .head .logo{background:url(/icons/icon-192.png?v=2) center/cover;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#auth .head .logo svg{display:none}
