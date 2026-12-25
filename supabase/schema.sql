@@ -117,3 +117,9 @@ end $$;
 
 drop trigger if exists notifs_push on public.notifs;
 create trigger notifs_push after insert on public.notifs for each row execute function public.notify_push();
+
+-- ===== Quyền truy cập cho Data API (project mới của Supabase không tự cấp) =====
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.profiles, public.products, public.suppliers, public.imports, public.payments, public.receipts, public.notifs to authenticated, service_role;
+grant all on public.push_config to service_role;
+grant execute on all functions in schema public to authenticated, service_role;

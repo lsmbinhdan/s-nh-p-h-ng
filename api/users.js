@@ -21,7 +21,7 @@ async function createUser({ username, name, password, role }) {
   if (!c.ok) return fail("Không tạo được tài khoản: " + (c.body?.msg || c.body?.message || c.status), 400);
   const id = c.body.id;
   const p = await admin("/rest/v1/profiles", { method: "POST", headers: { prefer: "return=minimal" }, body: JSON.stringify({ id, username: u, name: String(name).trim(), role }) });
-  if (!p.ok) { await admin(`/auth/v1/admin/users/${id}`, { method: "DELETE" }); return fail("Không lưu được hồ sơ tài khoản"); }
+  if (!p.ok) { await admin(`/auth/v1/admin/users/${id}`, { method: "DELETE" }); return fail("Không lưu được hồ sơ tài khoản: " + (p.body?.message || p.body?.msg || p.status)); }
   return json({ ok: true, id, username: u });
 }
 
