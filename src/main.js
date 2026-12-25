@@ -449,5 +449,5 @@ function renderStats(d, f, t) {
 /* ---------- khởi động ---------- */
 ["imp-date", "rc-date", "pay-date"].forEach((i) => ($(i).value = today()));
 addLine($("imp-lines"));
-if ("serviceWorker" in navigator && !import.meta.env.VITE_ONESIGNAL_APP_ID) navigator.serviceWorker.register("/OneSignalSDKWorker.js").catch(() => {});
+if ("serviceWorker" in navigator && false) navigator.serviceWorker.register("/OneSignalSDKWorker.js").catch(() => {});
 startAuth();

@@ -1,6 +1,7 @@
 // Thông báo đẩy qua OneSignal. Mỗi tài khoản là một "external id" = id tài khoản Supabase,
 // nên mọi máy đăng nhập cùng tài khoản đều nhận thông báo.
-const APP_ID = import.meta.env.VITE_ONESIGNAL_APP_ID;
+// App ID của OneSignal là mã công khai, không phải bí mật.
+const APP_ID = import.meta.env.VITE_ONESIGNAL_APP_ID || "b0fceb88-b8f6-4238-a49f-b98b9b50bd48";
 let ready = null;
 
 export const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
