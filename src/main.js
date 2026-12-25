@@ -256,6 +256,7 @@ function render() {
   const pl = S.payments.slice().sort(byDateDesc);
   $("pay-list").innerHTML = pl.length ? pl.map((p) => `<div class="item">${icon("debt", "blue")}<div class="body"><div class="h"><span class="t">${esc(sname(p.supplierId))}</span><span class="amt">−${money(p.amount)}</span></div>
     <div class="meta">${fdate(p.date)}${byLine(p)}${p.note ? " · " + esc(p.note) : ""}</div><div class="acts">${delBtn("payments", p.id)}</div></div></div>`).join("") : `<p class="empty">Chưa có lần thanh toán nào.</p>`;
+  $("prod-sync-card").hidden = !canManage(); if (!canManage()) $("prod-add").open = true;
   const plist = $("prod-list");
   if (!plist.contains(document.activeElement)) plist.innerHTML = prods.length ? prods.map((p) => { const c = C.P[p.id] || { qty: 0, goods: 0, cost: 0 }; const low = isLow(p);
     return `<div class="item">${icon(low ? "low" : "tag", low ? "bad" : "warn")}<div class="body"><div class="h"><span class="t">${esc(p.name)}</span>${low ? `<span class="pill bad">sắp hết</span>` : typeof p.stock === "number" ? `<span class="pill">còn ${fmt(p.stock)} lọ</span>` : ""}</div>
@@ -411,7 +412,7 @@ $("st-load").onclick = () => { document.querySelectorAll("#st-chips button").for
 async function loadStats() {
   const f = $("st-from").value, t = $("st-to").value; if (!f || !t || f > t) return toast("Chọn khoảng ngày hợp lệ");
   $("st-status").textContent = "Đang lấy số liệu từ Pancake và Facebook…"; $("st-load").disabled = true;
-  try { const d = await api(`/api/stats?from=${f}&to=${t}`); statsLoaded = true; renderStats(d, f, t); $("st-status").textContent = `Số liệu từ ${fdate(f)} đến ${fdate(t)}, lấy lúc ${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}.`; }
+  try { const [d] = await Promise.all([api(`/api/stats?from=${f}&to=${t}`), loadItemMap().catch(() => {})]); statsLoaded = true; renderStats(d, f, t); $("st-status").textContent = `Số liệu từ ${fdate(f)} đến ${fdate(t)}, lấy lúc ${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}.`; }
   catch (err) { $("st-status").textContent = err.message; }
   $("st-load").disabled = false;
 }
@@ -481,19 +482,39 @@ startAuth();
 /* ---------- lãi lỗ quảng cáo ---------- */
 var lastStats = null;
 const normName = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim();
+var itemMap = {}, itemMapErr = "";
+async function loadItemMap() {
+  const { data, error } = await sb.from("item_map").select("*");
+  itemMap = {}; itemMapErr = error ? error.message : "";
+  (data || []).forEach((r) => (itemMap[r.name] = r));
+}
+// Đoán số lọ trong 1 sản phẩm bán trên Pancake từ tên: "Combo 3 kem", "Mua 2 tặng 1", "Kem x2", "Set 3 hũ"…
+function guessJars(name) {
+  const k = normName(name); let m, n = 1;
+  if ((m = k.match(/mua (\d+) tang (\d+)/))) n = +m[1] + +m[2];
+  else if ((m = k.match(/(?:combo|set|bo) (\d+)/))) n = +m[1];
+  else if ((m = k.match(/(\d+) (?:lo|hu|hop|chai|tuyp|cai|goi|sp|san pham)\b/))) n = +m[1];
+  else if ((m = k.match(/\bx ?(\d+)\b/))) n = +m[1];
+  return n >= 1 && n <= 50 ? n : 1;
+}
 function costTable() {
   const C = compute(); let q = 0, c = 0;
-  const list = S.products.map((p) => { const x = C.P[p.id] || { qty: 0, cost: 0 }; q += x.qty; c += x.cost; return { name: p.name, key: normName(p.name), unit: x.qty > 0 ? x.cost / x.qty : 0 }; }).filter((p) => p.key && p.unit > 0);
+  const all = S.products.map((p) => { const x = C.P[p.id] || { qty: 0, cost: 0 }; q += x.qty; c += x.cost; return { id: p.id, name: p.name, key: normName(p.name), unit: x.qty > 0 ? x.cost / x.qty : 0 }; });
+  const list = all.filter((p) => p.key && p.unit > 0);
   const avg = q > 0 ? c / q : 0;
   const cache = {};
   const match = (name) => {
     if (cache[name]) return cache[name];
-    const k = normName(name); let best = null;
-    list.forEach((p) => { if ((k.includes(p.key) || p.key.includes(k)) && (!best || p.key.length > best.key.length)) best = p; });
-    return (cache[name] = best ? { unit: best.unit, label: best.name } : { unit: avg, label: "" });
+    const mp = itemMap[name]; let prod = null;
+    if (mp && mp.product_id && mp.product_id !== "__avg") prod = all.find((p) => p.id === mp.product_id) || null;
+    else if (!mp) { const k = normName(name); list.forEach((p) => { if ((k.includes(p.key) || p.key.includes(k)) && (!prod || p.key.length > prod.key.length)) prod = p; }); }
+    const jars = mp ? Math.max(1, mp.jars || 1) : guessJars(name);
+    const jarUnit = prod && prod.unit > 0 ? prod.unit : avg;
+    return (cache[name] = { unit: jarUnit * jars, jarUnit, jars, label: prod ? prod.name : "", productId: prod ? prod.id : mp && mp.product_id === "__avg" ? "__avg" : "", saved: !!mp, noCost: !!prod && !(prod.unit > 0) });
   };
   const costOf = (items) => Object.entries(items || {}).reduce((s, [n, qty]) => s + match(n).unit * qty, 0);
-  return { match, costOf, avg };
+  const jarsOf = (items) => Object.entries(items || {}).reduce((s, [n, qty]) => s + match(n).jars * qty, 0);
+  return { match, costOf, jarsOf, avg, all };
 }
 const plExtra = () => parseNum($("pl-extra").value);
 $("pl-extra").value = localStorage.getItem("snh-pl-extra") || "";
@@ -502,12 +523,13 @@ function renderPL() {
   const d = lastStats; if (!d) return;
   const T = d.totals, A = d.ads, K = costTable(), extraPer = plExtra();
   const cogs = (d.products || []).reduce((s, p) => s + K.match(p.name).unit * p.qty, 0);
+  const jarsSold = (d.products || []).reduce((s, p) => s + K.match(p.name).jars * p.qty, 0);
   const sent = (T.netOrders || 0) + (T.returned || 0), extra = extraPer * sent;
   const rev = T.netRevenue || 0, profit = rev - cogs - A.spend - extra, margin = rev ? profit / rev : 0;
   const tile = (cls, l, v, s, neg) => `<div class="stat ${cls}"><span class="l">${l}</span><span class="v ${neg ? "neg" : ""}">${v}</span><span class="s">${s}</span></div>`;
   $("pl-kpis").innerHTML = tile(profit >= 0 ? "g" : "r", profit >= 0 ? "Lãi" : "Lỗ", money(profit), rev ? "biên lãi " + (margin * 100).toFixed(1) + "%" : "chưa có doanh thu", profit < 0)
     + tile("", "Doanh thu thực", money(rev), `${fmt(T.netOrders)} đơn không huỷ/hoàn · hoàn mất ${money(T.returnedRevenue)}`)
-    + tile("", "Giá vốn hàng bán", money(cogs), `${fmt(T.netQty)} lọ · TB ${T.netQty ? money(cogs / T.netQty) : "–"}/lọ`)
+    + tile("", "Giá vốn hàng bán", money(cogs), `${fmt(jarsSold)} lọ · TB ${jarsSold ? money(cogs / jarsSold) : "–"}/lọ`)
     + tile("b", "Chi quảng cáo", money(A.spend), rev ? Math.round((A.spend / rev) * 100) + "% doanh thu" : "")
     + tile("b", "Chi phí khác", money(extra), `${fmt(sent)} đơn × ${money(extraPer)}`)
     + tile(profit >= 0 ? "g" : "r", "Lãi mỗi đơn", T.netOrders ? money(profit / T.netOrders) : "–", "hoà vốn khi ROAS ≥ " + (rev - cogs - extra > 0 ? (rev / (rev - cogs - extra)).toFixed(2) + "x" : "–"), profit < 0);
@@ -535,5 +557,52 @@ function renderPL() {
   $("pl-camps").innerHTML = camps.length ? camps.map((c) => `<tr><td>${esc(c.name)}</td><td class="r">${fmt(c.spend)}</td><td class="r">${fmt(c.net)}</td><td class="r">${fmt(c.g)}</td>${cell(c.p)}</tr>`).join("") : `<tr><td colspan="5" class="empty">Chưa có số liệu quảng cáo.</td></tr>`;
   const shops = (d.byShop || []).map((s) => { const g = K.costOf(s.items); return { ...s, g, p: (s.net || 0) - g }; }).sort((a, b) => b.p - a.p);
   $("pl-shops").innerHTML = shops.length ? shops.map((s) => `<tr><td>${esc(s.name)}</td><td class="r">${fmt(s.net)}</td><td class="r">${fmt(s.g)}</td>${cell(s.p)}</tr>`).join("") : `<tr><td colspan="4" class="empty">Không có đơn.</td></tr>`;
-  $("pl-prods").innerHTML = (d.products || []).length ? d.products.map((p) => { const m = K.match(p.name); return `<tr><td>${esc(p.name)}</td><td>${m.label ? esc(m.label) : `<span class="neg">giá vốn TB</span>`}</td><td class="r">${fmt(p.qty)}</td><td class="r">${fmt(m.unit)}</td></tr>`; }).join("") : `<tr><td colspan="4" class="empty">Không có sản phẩm.</td></tr>`;
+  if (!$("pl-prods").contains(document.activeElement)) {
+    const opts = (sel) => `<option value="">Tự khớp theo tên</option>${K.all.slice().sort((a, b) => a.name.localeCompare(b.name, "vi")).map((p) => `<option value="${esc(p.id)}"${sel === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}<option value="__avg"${sel === "__avg" ? " selected" : ""}>Giá vốn trung bình</option>`;
+    plProds = d.products || []; let bad = 0;
+    $("pl-prods").innerHTML = plProds.length ? plProds.map((p, i) => { const m = K.match(p.name); const unsure = !m.saved && (!m.label || m.jars > 1); if (!m.label) bad++;
+      return `<tr><td>${esc(p.name)}<div class="hint" style="font-size:11px">${m.saved ? "đã lưu" : m.label ? "tự khớp" + (m.jars > 1 ? ", tự đoán " + m.jars + " lọ" : "") : `<span class="neg">chưa khớp, đang tính giá vốn TB</span>`}${m.noCost ? ` · <span class="neg">sản phẩm này chưa nhập hàng lần nào</span>` : ""}</div></td>
+      <td><select data-map-prod="${i}">${opts(m.productId)}</select></td>
+      <td><input data-map-jars="${i}" inputmode="numeric" value="${m.jars}" style="width:56px"></td>
+      <td class="r">${fmt(p.qty)}</td><td class="r">${fmt(m.unit)}</td>
+      <td><button class="btn sm${unsure ? "" : " ghost"}" type="button" data-map-save="${i}">Lưu</button></td></tr>`; }).join("") : `<tr><td colspan="6" class="empty">Không có sản phẩm.</td></tr>`;
+    $("pl-map").open = $("pl-map").open || bad > 0;
+    $("pl-maperr").hidden = !itemMapErr;
+    const missing = plProds.filter((p) => { const m = K.match(p.name); return !m.label && m.jars === 1; });
+    $("pl-import").hidden = !missing.length; $("pl-import").textContent = `Thêm ${missing.length} sản phẩm từ Pancake vào mục Sản phẩm`;
+    $("pl-import").onclick = async () => {
+      $("pl-import").disabled = true;
+      try { for (const p of missing) if (!S.products.some((x) => normName(x.name) === normName(p.name))) await add("products", { name: p.name, unit: "lọ", salePrice: 0 }); toast("Đã thêm " + missing.length + " sản phẩm. Nhớ ghi lần nhập hàng để có giá vốn."); }
+      catch (err) { toast(errMsg(err)); }
+      $("pl-import").disabled = false; renderPL();
+    };
+  }
 }
+
+var plProds = [];
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-map-save]"); if (!b) return;
+  const i = +b.dataset.mapSave, p = plProds[i]; if (!p) return;
+  const pid = document.querySelector(`[data-map-prod="${i}"]`).value, jars = Math.max(1, Math.min(99, parseNum(document.querySelector(`[data-map-jars="${i}"]`).value) || 1));
+  b.disabled = true;
+  const { error } = await sb.from("item_map").upsert({ name: p.name, product_id: pid, jars, updated_at: Date.now() });
+  b.disabled = false; b.blur();
+  if (error) return toast("Chưa lưu được: " + (/item_map/.test(error.message) ? "cần chạy đoạn SQL them-bang-combo.sql trên Supabase" : error.message));
+  itemMap[p.name] = { name: p.name, product_id: pid, jars }; toast("Đã lưu cách tính " + p.name); renderPL();
+});
+
+/* ---------- lấy sản phẩm từ Pancake ---------- */
+$("prod-sync").onclick = async () => {
+  const b = $("prod-sync"); b.disabled = true; b.textContent = "Đang lấy từ Pancake…";
+  try {
+    const d = await api(`/api/stats?from=${addDays(today(), -30)}&to=${today()}`);
+    const have = new Set(S.products.map((p) => normName(p.name)));
+    const known = (n) => { const k = normName(n); return [...have].some((h) => h && (h === k || k.includes(h) || h.includes(k))); };
+    const list = (d.products || []).filter((p) => guessJars(p.name) === 1 && !(itemMap[p.name] && itemMap[p.name].product_id) && !known(p.name));
+    for (const p of list) { if (known(p.name)) continue; await add("products", { name: p.name, unit: "lọ", salePrice: 0 }); have.add(normName(p.name)); }
+    const combos = (d.products || []).filter((p) => guessJars(p.name) > 1).length;
+    toast(list.length ? `Đã thêm ${list.length} sản phẩm` : "Không có sản phẩm mới");
+    $("prod-sync-hint").textContent = `Lấy lúc ${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}: thêm ${list.length} sản phẩm mới${combos ? `, bỏ qua ${combos} combo (quy ra số lọ ở tab Đơn & QC)` : ""}. Nhớ ghi lần nhập hàng để có giá vốn.`;
+  } catch (err) { toast(err.message); }
+  b.disabled = false; b.textContent = "Lấy sản phẩm đang bán trên Pancake";
+};

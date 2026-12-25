@@ -209,14 +209,21 @@
 
   <!-- SẢN PHẨM -->
   <section class="view" id="v-san-pham" hidden>
-    <form class="card" id="prod-form" novalidate>
-      <div class="card-h"><div class="ico warn"><svg class="i"><use href="#i-tag"/></svg></div><h2>Thêm sản phẩm mới</h2></div>
-      <div class="row">
-        <label class="f">Tên sản phẩm<input id="prod-name" placeholder="VD: Mật ong rừng 500ml"></label>
-        <label class="f">Giá bán dự kiến/lọ (không bắt buộc)<input id="prod-price" inputmode="numeric" data-money placeholder="0"></label>
-      </div>
-      <button class="btn" type="submit">Thêm sản phẩm</button>
-    </form>
+    <div class="card" id="prod-sync-card" hidden>
+      <div class="card-h"><div class="ico warn"><svg class="i"><use href="#i-tag"/></svg></div><h2>Sản phẩm theo Pancake</h2></div>
+      <button class="btn" type="button" id="prod-sync">Lấy sản phẩm đang bán trên Pancake</button>
+      <p class="hint" id="prod-sync-hint">Lấy tên các sản phẩm đã bán trong 30 ngày qua trên các page Pancake. Combo (VD "Combo 3 kem") không thêm thành sản phẩm riêng mà được quy ra số lọ ở tab Đơn & QC.</p>
+    </div>
+    <details class="card" id="prod-add">
+      <summary>Thêm tay một sản phẩm</summary>
+      <form id="prod-form" novalidate>
+        <div class="row">
+          <label class="f">Tên sản phẩm<input id="prod-name" placeholder="VD: Mật ong rừng 500ml"></label>
+          <label class="f">Giá bán/lọ (không bắt buộc)<input id="prod-price" inputmode="numeric" data-money placeholder="0"></label>
+        </div>
+        <button class="btn ghost" type="submit">Thêm sản phẩm</button>
+      </form>
+    </details>
     <div class="card">
       <h3>Danh sách sản phẩm</h3>
       <p class="hint">Nhập số lọ đang còn khi bạn kiểm kho, và mức muốn được báo. Mỗi lần nhập hàng, số tồn tự cộng thêm số lọ nhập.</p>
@@ -268,8 +275,11 @@
         <p class="hint">Chỉ tính được cho đơn có gắn mã quảng cáo. Chi phí khác chưa trừ ở bảng này.</p>
         <h3>Lãi gộp theo page</h3><div class="tbl"><table><thead><tr><th>Page</th><th class="r">Doanh thu</th><th class="r">Giá vốn</th><th class="r">Lãi gộp</th></tr></thead><tbody id="pl-shops"></tbody></table></div>
         <p class="hint">Lãi gộp = doanh thu − giá vốn, chưa trừ quảng cáo (Facebook không cho biết quảng cáo thuộc page nào nếu đơn không gắn mã).</p>
-        <details><summary>Giá vốn từng sản phẩm đã bán</summary><div class="tbl"><table><thead><tr><th>Tên trên Pancake</th><th>Khớp với</th><th class="r">Lọ</th><th class="r">Giá vốn/lọ</th></tr></thead><tbody id="pl-prods"></tbody></table></div>
-        <p class="hint">App tự khớp tên sản phẩm trên Pancake với tên trong mục Sản phẩm. Dòng ghi "giá vốn TB" là chưa khớp được, đang tính bằng giá vốn trung bình mọi lọ; đặt tên sản phẩm trong app giống tên trên Pancake để tính chính xác.</p></details>
+        <details id="pl-map"><summary>Quy đổi sản phẩm và combo trên Pancake ra số lọ</summary>
+        <p class="hint">Mỗi dòng là một sản phẩm hoặc combo đang bán trên Pancake. Chọn sản phẩm tương ứng trong app và số lọ trong 1 lần bán (VD "Combo 3 kem" là 3 lọ Kem), rồi bấm Lưu. App đã tự đoán từ tên, dòng nào đúng rồi thì không cần sửa.</p>
+        <button class="btn ghost" type="button" id="pl-import" hidden></button>
+        <div class="warnbox" id="pl-maperr" hidden>Muốn lưu cách quy đổi, chủ app cần chạy một lần đoạn SQL trong file supabase/them-bang-combo.sql ở Supabase (SQL Editor). Trong lúc chưa chạy, app vẫn tự đoán từ tên.</div>
+        <div class="tbl"><table><thead><tr><th>Trên Pancake</th><th>Sản phẩm trong app</th><th>Lọ/1 sp</th><th class="r">Đã bán</th><th class="r">Giá vốn/1 sp</th><th></th></tr></thead><tbody id="pl-prods"></tbody></table></div></details>
       </div>
       <div class="card"><h3>Doanh thu và chi quảng cáo theo ngày</h3><div class="chart" id="st-chart"></div>
         <div class="legend"><span><i style="background:var(--accent)"></i>Doanh thu</span><span><i style="background:var(--warn)"></i>Chi quảng cáo</span></div></div>
