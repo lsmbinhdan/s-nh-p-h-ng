@@ -260,7 +260,8 @@ function render() {
   if (!plist.contains(document.activeElement)) plist.innerHTML = prods.length ? prods.map((p) => { const c = C.P[p.id] || { qty: 0, goods: 0, cost: 0 }; const low = isLow(p);
     return `<div class="item">${icon(low ? "low" : "tag", low ? "bad" : "warn")}<div class="body"><div class="h"><span class="t">${esc(p.name)}</span>${low ? `<span class="pill bad">sắp hết</span>` : typeof p.stock === "number" ? `<span class="pill">còn ${fmt(p.stock)} lọ</span>` : ""}</div>
     <div class="meta num">Đã nhập ${fmt(c.qty)} lọ · giá vốn ${c.qty > 0 ? money(c.cost / c.qty) : "–"}/lọ · tiền hàng ${money(c.goods)}</div>
-    <div class="stockrow"><label class="f">Tồn thực tế (lọ)<input inputmode="numeric" data-int id="st-${esc(p.id)}" value="${typeof p.stock === "number" ? fmt(p.stock) : ""}" placeholder="chưa kiểm"></label><label class="f">Báo khi còn ≤ (lọ)<input inputmode="numeric" data-int id="mn-${esc(p.id)}" value="${p.minStock ? fmt(p.minStock) : ""}" placeholder="VD: 20"></label><button class="btn sm" type="button" data-stock="${esc(p.id)}">Lưu</button></div>
+    ${p.salePrice ? `<div class="meta num">Giá bán ${money(p.salePrice)}/lọ${c.qty > 0 ? ` · lãi gộp ${money(p.salePrice - c.cost / c.qty)}/lọ` : ""}</div>` : ""}
+    <div class="stockrow"><label class="f">Giá bán/lọ<input inputmode="numeric" data-money id="pr-${esc(p.id)}" value="${p.salePrice ? fmt(p.salePrice) : ""}" placeholder="VD: 150.000"></label><label class="f">Tồn thực tế (lọ)<input inputmode="numeric" data-int id="st-${esc(p.id)}" value="${typeof p.stock === "number" ? fmt(p.stock) : ""}" placeholder="chưa kiểm"></label><label class="f">Báo khi còn ≤ (lọ)<input inputmode="numeric" data-int id="mn-${esc(p.id)}" value="${p.minStock ? fmt(p.minStock) : ""}" placeholder="VD: 20"></label><button class="btn sm" type="button" data-stock="${esc(p.id)}">Lưu</button></div>
     <div class="acts">${delBtn("products", p.id)}</div></div></div>`; }).join("") : `<p class="empty">Chưa có sản phẩm nào.</p>`;
   const lows = prods.filter(isLow);
   $("ov-low").hidden = !lows.length; $("ov-low").innerHTML = `<svg class="i"><use href="#i-low"/></svg><span>${lows.length} sản phẩm sắp hết: ${lows.map((p) => esc(p.name)).join(", ")}. Bấm để xem.</span>`;
@@ -338,8 +339,8 @@ $("bell").onclick = () => show("thong-bao");
 $("ov-low").onclick = () => show("thong-bao");
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-stock]"); if (!b) return; const id = b.dataset.stock; const p = S.products.find((x) => x.id === id); if (!p) return;
-  const sv = $("st-" + id).value.trim(), mv = $("mn-" + id).value.trim(), wasLow = isLow(p);
-  try { b.blur(); await upd("products", id, { stock: sv === "" ? null : parseNum(sv), minStock: parseNum(mv) }); toast("Đã lưu tồn kho " + p.name); await checkLow(id, wasLow); } catch (err) { toast(errMsg(err)); }
+  const sv = $("st-" + id).value.trim(), mv = $("mn-" + id).value.trim(), pv = $("pr-" + id).value.trim(), wasLow = isLow(p);
+  try { b.blur(); await upd("products", id, { stock: sv === "" ? null : parseNum(sv), minStock: parseNum(mv), salePrice: parseNum(pv) }); toast("Đã lưu " + p.name); await checkLow(id, wasLow); } catch (err) { toast(errMsg(err)); }
 });
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button.del[data-del]"); if (!b || !canManage()) return;
