@@ -190,12 +190,25 @@ nav.tabs .bar{grid-template-columns:repeat(var(--tabs,5),minmax(0,1fr))}
 .banner b{display:block;font-size:14px}.banner span{font-size:13px;color:var(--muted)}
 @media (max-width:520px){.kpis6{grid-template-columns:repeat(2,minmax(0,1fr))}}
 nav.tabs .bar.six button{font-size:10px;letter-spacing:-.01em;padding-inline:0}
-/* Ảnh nền riêng (ảnh cưới), mờ phía sau nội dung */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(color-mix(in srgb,var(--bg) 78%,transparent),color-mix(in srgb,var(--bg) 90%,transparent)),url(/bg.jpg) center 20%/cover no-repeat}
-body{background:var(--bg)}
-html{background:var(--bg)}
-body{position:relative;isolation:isolate}
-#auth{background:transparent}
-#auth .head .logo{background:url(/icons/icon-192.png?v=2) center/cover;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+/* Ảnh riêng (ảnh cưới): rõ nét ở dải đầu trang, chuyển dần sang màu nền */
+.band{background:
+  linear-gradient(180deg,rgba(6,20,28,.55) 0%,rgba(6,20,28,.15) 45%,rgba(6,20,28,.55) 100%),
+  linear-gradient(90deg,rgba(11,110,87,.55),rgba(17,83,107,.25) 50%,rgba(42,61,147,.45)),
+  url(/bg.jpg) center 22%/cover no-repeat;
+  text-shadow:0 1px 3px rgba(0,0,0,.45)}
+#auth{position:relative;isolation:isolate;background:none}
+#auth::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,transparent 0%,transparent 30%,color-mix(in srgb,var(--bg) 80%,transparent) 60%,var(--bg) 85%),
+  url(/bg.jpg) center top/cover no-repeat}
+@media (min-width:720px){#auth::before{background:linear-gradient(90deg,var(--bg) calc(50% - 450px),transparent calc(50% - 280px),transparent calc(50% + 280px),var(--bg) calc(50% + 450px)),linear-gradient(180deg,transparent 0%,transparent 35%,color-mix(in srgb,var(--bg) 80%,transparent) 65%,var(--bg) 90%),url(/bg.jpg) center 18%/min(100%,900px) auto no-repeat,var(--bg)}}
+#auth .head .logo{background:url(/icons/icon-192.png?v=2) center/cover;box-shadow:0 8px 24px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.85)}
 #auth .head .logo svg{display:none}
+#auth .head h1,#auth .head p{text-shadow:0 1px 8px color-mix(in srgb,var(--bg) 90%,transparent)}
+#auth .head{padding-top:30vh}
+@media (min-width:720px){
+  .band{position:relative;isolation:isolate;background:linear-gradient(135deg,var(--hero1),var(--hero-mid) 50%,var(--hero2))}
+  .band::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;right:max(0px,calc(50% - 520px));width:min(640px,60%);pointer-events:none;
+    background:url(/bg.jpg) center 19%/100% auto no-repeat;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 30%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 30%,#000 75%,transparent)}
+}
+.band .me-btn,.band .bell{background:rgba(8,24,32,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
