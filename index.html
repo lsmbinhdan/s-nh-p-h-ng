@@ -144,6 +144,10 @@
         <label class="f">Ghi chú phát sinh<input id="imp-extranote" placeholder="bốc xếp, gửi kho…"></label>
         <label class="f">Ghi chú<input id="imp-note"></label>
       </div>
+      <div class="row">
+        <label class="f">Đã thanh toán cho NPP (đ)<input id="imp-paid" inputmode="numeric" data-money placeholder="0 = ghi nợ toàn bộ"></label>
+        <button type="button" class="btn ghost sm" id="imp-paidall" style="flex:0 0 auto">Trả đủ</button>
+      </div>
       <div class="calc" id="imp-calc"></div>
       <button class="btn" type="submit">Lưu lần nhập</button>
     </form>
@@ -180,7 +184,7 @@
         <thead><tr><th>NPP</th><th class="r">Ghi nợ</th><th class="r">Đã trả</th><th class="r">Còn nợ</th></tr></thead>
         <tbody id="debt-table"></tbody>
       </table></div>
-      <p class="hint">Ghi nợ = nợ đầu kỳ + tiền hàng mỗi lần nhập. Nợ chỉ giảm khi bạn ghi thanh toán bên dưới. Tiền app trả về không tự trừ vào nợ. Cước xe và phát sinh không tính vào nợ NPP.</p>
+      <p class="hint">Ghi nợ = nợ đầu kỳ + tiền hàng mỗi lần nhập. Đã trả = số tiền trả ngay lúc nhập hàng + các lần thanh toán ghi bên dưới. Tiền app trả về không tự trừ vào nợ. Cước xe và phát sinh không tính vào nợ NPP.</p>
     </div>
     <form class="card" id="pay-form" novalidate>
       <div class="card-h"><div class="ico blue"><svg class="i"><use href="#i-cash"/></svg></div><h2>Ghi thanh toán cho NPP</h2></div>

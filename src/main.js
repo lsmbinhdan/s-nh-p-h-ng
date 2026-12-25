@@ -219,7 +219,7 @@ function render() {
   let sq = 0, sg = 0, sc = 0; Object.values(C.P).forEach((p) => { sq += p.qty; sg += p.goods; sc += p.cost; });
   $("k-stockval").textContent = money(sg); $("k-stockqty").textContent = fmt(sq) + " lọ · tính cả cước + phát sinh là " + money(sc);
   let owed = 0, paid = 0; Object.values(C.D).forEach((d) => { owed += d.owed; paid += d.paid; }); const debt = owed - paid;
-  $("k-debt").textContent = money(debt); $("k-paid").textContent = money(paid); $("k-paid-s").textContent = S.payments.length + " lần";
+  $("k-debt").textContent = money(debt); $("k-paid").textContent = money(paid); $("k-paid-s").textContent = (S.payments.length + S.imports.filter((i) => i.paidNow > 0).length) + " lần";
   const inc = S.receipts.reduce((a, r) => a + (r.amount || 0), 0);
   $("k-income").textContent = money(inc); $("k-income-s").textContent = S.receipts.length + " lần nhận";
   const left = inc - paid, after = left - debt;
@@ -239,7 +239,7 @@ function render() {
     return `<div class="item">${icon("truck")}<div class="body"><div class="h"><span class="t">${im.supplierId ? esc(sname(im.supplierId)) : "Chưa chọn NPP"}</span><span class="amt">${money(t.total)}</span></div>
     <div class="meta">${fdate(im.date)} · ${fmt(t.qty)} lọ${byLine(im)}</div>
     <div class="meta num">Hàng ${money(t.goods)} · cước ${money(im.freight)} · phát sinh ${money(im.extra)}${im.extraNote ? " (" + esc(im.extraNote) + ")" : ""}</div>
-    <div class="acts">${owe > 0 ? `<span class="pill bad">ghi nợ ${money(owe)}</span>` : ""}${im.note ? `<span class="meta">${esc(im.note)}</span>` : ""}</div>
+    <div class="acts">${im.paidNow ? `<span class="pill">đã trả ${money(im.paidNow)}</span>` : ""}${owe > 0 ? `<span class="pill bad">còn nợ ${money(owe)}</span>` : `<span class="pill">trả đủ</span>`}${im.note ? `<span class="meta">${esc(im.note)}</span>` : ""}</div>
     <details><summary>Giá vốn từng lọ</summary><div class="tbl"><table><thead><tr><th>Sản phẩm</th><th class="r">Lọ</th><th class="r">Giá nhập</th><th class="r">+ phân bổ</th><th class="r">Giá vốn/lọ</th></tr></thead><tbody>
     ${(im.lines || []).map((l) => `<tr><td>${esc(pname(l.productId))}</td><td class="r">${fmt(l.qty)}</td><td class="r">${fmt(l.price)}</td><td class="r">${fmt(t.perUnit)}</td><td class="r"><b>${fmt((l.price || 0) + t.perUnit)}</b></td></tr>`).join("")}
     </tbody></table></div></details>
@@ -305,9 +305,10 @@ function addLine(box) {
 const readLines = (box) => [...box.querySelectorAll(".line")].map((r) => { const i = r.querySelectorAll("input"); return { productId: r.querySelector("select").value, qty: parseNum(i[0].value), price: parseNum(i[1].value) }; }).filter((l) => l.productId && l.productId !== "__new" && l.qty > 0);
 function updImpCalc() {
   const lines = readLines($("imp-lines")); const t = impTotals({ lines, freight: parseNum($("imp-freight").value), extra: parseNum($("imp-extra").value) });
-  $("imp-calc").innerHTML = `<div><span>Tổng số lọ</span><b>${fmt(t.qty)} lọ</b></div><div><span>Tiền hàng (ghi nợ NPP)</span><b>${money(t.goods)}</b></div><div><span>Cước + phát sinh</span><b>${money(t.extra)}</b></div><div><span>Phân bổ mỗi lọ</span><b>${money(t.perUnit)}</b></div>
-  ${lines.map((l) => `<div><span>Giá vốn/lọ · ${esc(pname(l.productId))}</span><b>${money(l.price + t.perUnit)}</b></div>`).join("")}<div><span><b>Tổng chi lần này</b></span><b>${money(t.total)}</b></div>`;
+  $("imp-calc").innerHTML = `<div><span>Tổng số lọ</span><b>${fmt(t.qty)} lọ</b></div><div><span>Tiền hàng</span><b>${money(t.goods)}</b></div><div><span>Cước + phát sinh</span><b>${money(t.extra)}</b></div><div><span>Phân bổ mỗi lọ</span><b>${money(t.perUnit)}</b></div>
+  ${lines.map((l) => `<div><span>Giá vốn/lọ · ${esc(pname(l.productId))}</span><b>${money(l.price + t.perUnit)}</b></div>`).join("")}<div><span><b>Tổng chi lần này</b></span><b>${money(t.total)}</b></div>${(() => { const paid = Math.min(parseNum($("imp-paid").value), t.goods); return `<div><span>Đã thanh toán NPP</span><b>${money(paid)}</b></div><div><span><b>Còn nợ NPP (vào Công nợ)</b></span><b class="${t.goods - paid > 0 ? "neg" : ""}">${money(t.goods - paid)}</b></div>`; })()}`;
 }
+$("imp-paidall").onclick = () => { const t = impTotals({ lines: readLines($("imp-lines")), freight: 0, extra: 0 }); $("imp-paid").value = t.goods ? fmt(t.goods) : ""; updImpCalc(); };
 
 /* ---------- sự kiện ---------- */
 document.addEventListener("input", (e) => { const el = e.target; if (el.matches("[data-money],[data-int]")) { const n = parseNum(el.value); el.value = el.value.trim() === "" ? "" : fmt(n); } if (el.closest("#imp-form")) updImpCalc(); });
@@ -371,12 +372,13 @@ $("imp-form").addEventListener("submit", async (e) => {
   let sup = $("imp-sup").value; if (sup === "__new") sup = "";
   if (!sup) { $("imp-newsup").focus(); return toast("Chọn hoặc thêm NPP trước khi lưu"); }
   const rec = { date: $("imp-date").value || today(), supplierId: sup, lines, freight: parseNum($("imp-freight").value), extra: parseNum($("imp-extra").value), extraNote: $("imp-extranote").value.trim(), paidNow: 0, note: $("imp-note").value.trim() };
+  rec.paidNow = Math.min(parseNum($("imp-paid").value), impTotals(rec).goods);
   try {
     await add("imports", rec); toast("Đã lưu lần nhập");
     const tt = impTotals(rec);
     await notify("import", `📦 ${me.name} vừa nhập hàng`, `${fmt(tt.qty)} lọ từ ${sname(sup)}: ${lines.map((l) => pname(l.productId) + " × " + fmt(l.qty)).join(", ")}. Tiền hàng ${money(tt.goods)}, cước + phát sinh ${money(tt.extra)}.`);
     for (const l of lines) { const p = S.products.find((x) => x.id === l.productId); if (p && typeof p.stock === "number") { try { await upd("products", p.id, { stock: p.stock + l.qty }); } catch {} } }
-    ["imp-freight", "imp-extra", "imp-extranote", "imp-note"].forEach((i) => ($(i).value = "")); $("imp-lines").innerHTML = ""; addLine($("imp-lines")); updImpCalc();
+    ["imp-freight", "imp-extra", "imp-extranote", "imp-note", "imp-paid"].forEach((i) => ($(i).value = "")); $("imp-lines").innerHTML = ""; addLine($("imp-lines")); updImpCalc();
   } catch (err) { toast(errMsg(err)); }
 });
 $("rc-form").addEventListener("submit", async (e) => {
