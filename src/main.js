@@ -281,6 +281,7 @@ function render() {
       <div class="newprod" id="rs-${esc(a.id)}" hidden><input type="text" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" autocomplete="off"><button class="btn sm" type="button" data-acc="resetsave" data-id="${esc(a.id)}">Lưu</button></div>`}
       </div></div>`).join("");
   }
+  if (curView === "don-qc" && lastStats) renderPL();
 }
 function fillSupSelect(sel, withNew) {
   const sups = S.suppliers.slice().sort(byName); const want = sel.dataset.want || sel.value;
@@ -435,6 +436,7 @@ $("shop-list").addEventListener("click", async (e) => {
   try { await api("/api/shops", { method: "POST", body: { action: "delete", id: b.dataset.shopDel } }); await loadShops(); loadStats(); } catch (err) { toast(err.message); }
 });
 function renderStats(d, f, t) {
+  lastStats = d; renderPL();
   const errs = [d.pancakeError && "Pancake: " + d.pancakeError, d.ads.error && "Facebook: " + d.ads.error].filter(Boolean);
   $("st-errors").hidden = !errs.length; $("st-errors").innerHTML = errs.map((x) => `<div>${esc(x)}</div>`).join("");
   $("st-body").hidden = false;
@@ -474,3 +476,63 @@ function renderStats(d, f, t) {
 addLine($("imp-lines"));
 if ("serviceWorker" in navigator && false) navigator.serviceWorker.register("/OneSignalSDKWorker.js").catch(() => {});
 startAuth();
+
+/* ---------- lãi lỗ quảng cáo ---------- */
+var lastStats = null;
+const normName = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim();
+function costTable() {
+  const C = compute(); let q = 0, c = 0;
+  const list = S.products.map((p) => { const x = C.P[p.id] || { qty: 0, cost: 0 }; q += x.qty; c += x.cost; return { name: p.name, key: normName(p.name), unit: x.qty > 0 ? x.cost / x.qty : 0 }; }).filter((p) => p.key && p.unit > 0);
+  const avg = q > 0 ? c / q : 0;
+  const cache = {};
+  const match = (name) => {
+    if (cache[name]) return cache[name];
+    const k = normName(name); let best = null;
+    list.forEach((p) => { if ((k.includes(p.key) || p.key.includes(k)) && (!best || p.key.length > best.key.length)) best = p; });
+    return (cache[name] = best ? { unit: best.unit, label: best.name } : { unit: avg, label: "" });
+  };
+  const costOf = (items) => Object.entries(items || {}).reduce((s, [n, qty]) => s + match(n).unit * qty, 0);
+  return { match, costOf, avg };
+}
+const plExtra = () => parseNum($("pl-extra").value);
+$("pl-extra").value = localStorage.getItem("snh-pl-extra") || "";
+$("pl-extra").addEventListener("input", () => { localStorage.setItem("snh-pl-extra", $("pl-extra").value); renderPL(); });
+function renderPL() {
+  const d = lastStats; if (!d) return;
+  const T = d.totals, A = d.ads, K = costTable(), extraPer = plExtra();
+  const cogs = (d.products || []).reduce((s, p) => s + K.match(p.name).unit * p.qty, 0);
+  const sent = (T.netOrders || 0) + (T.returned || 0), extra = extraPer * sent;
+  const rev = T.netRevenue || 0, profit = rev - cogs - A.spend - extra, margin = rev ? profit / rev : 0;
+  const tile = (cls, l, v, s, neg) => `<div class="stat ${cls}"><span class="l">${l}</span><span class="v ${neg ? "neg" : ""}">${v}</span><span class="s">${s}</span></div>`;
+  $("pl-kpis").innerHTML = tile(profit >= 0 ? "g" : "r", profit >= 0 ? "Lãi" : "Lỗ", money(profit), rev ? "biên lãi " + (margin * 100).toFixed(1) + "%" : "chưa có doanh thu", profit < 0)
+    + tile("", "Doanh thu thực", money(rev), `${fmt(T.netOrders)} đơn không huỷ/hoàn · hoàn mất ${money(T.returnedRevenue)}`)
+    + tile("", "Giá vốn hàng bán", money(cogs), `${fmt(T.netQty)} lọ · TB ${T.netQty ? money(cogs / T.netQty) : "–"}/lọ`)
+    + tile("b", "Chi quảng cáo", money(A.spend), rev ? Math.round((A.spend / rev) * 100) + "% doanh thu" : "")
+    + tile("b", "Chi phí khác", money(extra), `${fmt(sent)} đơn × ${money(extraPer)}`)
+    + tile(profit >= 0 ? "g" : "r", "Lãi mỗi đơn", T.netOrders ? money(profit / T.netOrders) : "–", "hoà vốn khi ROAS ≥ " + (rev - cogs - extra > 0 ? (rev / (rev - cogs - extra)).toFixed(2) + "x" : "–"), profit < 0);
+  // thanh chia doanh thu
+  const parts = [["Giá vốn", cogs, "var(--warn)"], ["Quảng cáo", A.spend, "var(--blue)"], ["Chi phí khác", extra, "var(--muted)"], [profit >= 0 ? "Lãi" : "Lỗ", Math.abs(profit), profit >= 0 ? "var(--accent)" : "var(--bad)"]];
+  const base = Math.max(1, rev, cogs + A.spend + extra);
+  $("pl-bar").innerHTML = parts.map(([l, v, c]) => (v > 0 ? `<div style="width:${(v / base) * 100}%;background:${c}" title="${l}: ${money(v)}"></div>` : "")).join("");
+  $("pl-legend").innerHTML = parts.map(([l, v, c]) => `<span><i style="background:${c}"></i>${l} ${rev ? Math.round((v / rev) * 100) + "%" : ""}</span>`).join("");
+  // biểu đồ lãi lỗ theo ngày (phí khác chia theo số đơn trong ngày không tính được chính xác đơn hoàn, nên chia đều)
+  const days = d.daily, extraDay = days.length ? extra / days.length : 0;
+  const vals = days.map((x) => ({ day: x.day, v: x.net - K.costOf(x.items) - x.spend - extraDay }));
+  const W = Math.max(320, days.length * 26 + 50), H = 180, pad = { l: 48, r: 6, t: 10, b: 24 };
+  const mx = Math.max(1, ...vals.map((x) => x.v)), mn = Math.min(0, ...vals.map((x) => x.v));
+  const y = (v) => pad.t + (H - pad.t - pad.b) * ((mx - v) / (mx - mn || 1));
+  const short = (v) => { const a = Math.abs(v), s = v < 0 ? "−" : ""; return s + (a >= 1e6 ? (a / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "tr" : a >= 1e3 ? Math.round(a / 1e3) + "k" : String(Math.round(a))); };
+  const step = (W - pad.l - pad.r) / Math.max(1, days.length), bw = Math.min(16, step - 6), every = Math.ceil(days.length / 10);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}">`;
+  [mx, 0, mn].filter((v, i, a) => a.indexOf(v) === i).forEach((v) => { svg += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${y(v) + 3}" text-anchor="end">${short(v)}</text>`; });
+  vals.forEach((x, i) => { const cx = pad.l + step * i + step / 2, top = Math.min(y(x.v), y(0)), h = Math.max(1, Math.abs(y(x.v) - y(0)));
+    svg += `<rect x="${cx - bw / 2}" y="${top}" width="${bw}" height="${h}" rx="2" fill="${x.v >= 0 ? "var(--accent)" : "var(--bad)"}"><title>${fdate(x.day)}: ${x.v >= 0 ? "lãi" : "lỗ"} ${money(Math.abs(x.v))}</title></rect>`;
+    if (i % every === 0) svg += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${x.day.slice(8, 10)}/${x.day.slice(5, 7)}</text>`; });
+  $("pl-chart").innerHTML = svg + "</svg>";
+  const cell = (v) => `<td class="r ${v < 0 ? "neg" : ""}"><b>${fmt(v)}</b></td>`;
+  const camps = A.campaigns.map((c) => { const g = K.costOf(c.items); return { ...c, g, p: (c.net || 0) - g - c.spend }; }).sort((a, b) => b.p - a.p);
+  $("pl-camps").innerHTML = camps.length ? camps.map((c) => `<tr><td>${esc(c.name)}</td><td class="r">${fmt(c.spend)}</td><td class="r">${fmt(c.net)}</td><td class="r">${fmt(c.g)}</td>${cell(c.p)}</tr>`).join("") : `<tr><td colspan="5" class="empty">Chưa có số liệu quảng cáo.</td></tr>`;
+  const shops = (d.byShop || []).map((s) => { const g = K.costOf(s.items); return { ...s, g, p: (s.net || 0) - g }; }).sort((a, b) => b.p - a.p);
+  $("pl-shops").innerHTML = shops.length ? shops.map((s) => `<tr><td>${esc(s.name)}</td><td class="r">${fmt(s.net)}</td><td class="r">${fmt(s.g)}</td>${cell(s.p)}</tr>`).join("") : `<tr><td colspan="4" class="empty">Không có đơn.</td></tr>`;
+  $("pl-prods").innerHTML = (d.products || []).length ? d.products.map((p) => { const m = K.match(p.name); return `<tr><td>${esc(p.name)}</td><td>${m.label ? esc(m.label) : `<span class="neg">giá vốn TB</span>`}</td><td class="r">${fmt(p.qty)}</td><td class="r">${fmt(m.unit)}</td></tr>`; }).join("") : `<tr><td colspan="4" class="empty">Không có sản phẩm.</td></tr>`;
+}

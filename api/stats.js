@@ -38,6 +38,7 @@ export function normOrder(o) {
     source: String(pick(o.order_sources_name, o.page?.name, o.account_name, "") || ""),
     shop: String(o.__shop || ""),
     qty: items.reduce((a, it) => a + num(it.quantity || 1), 0),
+    items: items.map((it) => ({ name: String(pick(it.variation_info?.name, it.product_name, it.name, it.variation_info?.product_name, "") || "").trim() || "(không tên)", qty: num(it.quantity || 1) })),
     missing,
   };
 }
@@ -135,24 +136,33 @@ export function aggregate(orders, fb, from, to) {
     s.orders++; if (CANCEL.has(o.status)) s.canceled++; else { s.valid++; s.revenue += o.revenue; }
     if (o.missing.length) s.incomplete++;
   });
+  // "net" = đơn chốt không bị hoàn: dùng để tính lãi lỗ (đơn hoàn không có tiền về).
+  const isNet = (o) => !CANCEL.has(o.status) && !RETURN.has(o.status);
+  const net = inRange.filter(isNet);
+  totals.netRevenue = sum(net, (o) => o.revenue); totals.netOrders = net.length; totals.netQty = sum(net, (o) => o.qty);
+  totals.returnedRevenue = sum(valid.filter((o) => RETURN.has(o.status)), (o) => o.revenue);
+  const prod = {};
+  net.forEach((o) => o.items.forEach((it) => { const p = prod[it.name] || (prod[it.name] = { name: it.name, qty: 0 }); p.qty += it.qty; }));
+  inRange.forEach((o) => { if (isNet(o)) { const s = shopsAgg[o.shop || "Pancake"]; s.net = (s.net || 0) + o.revenue; s.items = s.items || {}; o.items.forEach((it) => (s.items[it.name] = (s.items[it.name] || 0) + it.qty)); } });
   const days = {};
-  for (let d = new Date(from + "T00:00:00Z"); d <= new Date(to + "T00:00:00Z"); d = new Date(d.getTime() + 864e5)) days[d.toISOString().slice(0, 10)] = { orders: 0, revenue: 0, spend: 0, messages: 0 };
+  for (let d = new Date(from + "T00:00:00Z"); d <= new Date(to + "T00:00:00Z"); d = new Date(d.getTime() + 864e5)) days[d.toISOString().slice(0, 10)] = { orders: 0, revenue: 0, spend: 0, messages: 0, net: 0, items: {} };
+  net.forEach((o) => { const d = days[o.day]; if (d) { d.net += o.revenue; o.items.forEach((it) => (d.items[it.name] = (d.items[it.name] || 0) + it.qty)); } });
   valid.forEach((o) => { if (days[o.day]) { days[o.day].orders++; days[o.day].revenue += o.revenue; } });
   const ads = { spend: 0, impressions: 0, clicks: 0, messages: 0, purchases: 0, campaigns: [], error: fb.error };
   const camp = {};
   (fb.ads || []).forEach((a) => {
     ads.spend += a.spend; ads.impressions += a.impressions; ads.clicks += a.clicks; ads.messages += a.messages; ads.purchases += a.purchases;
-    const c = camp[a.campaign] || (camp[a.campaign] = { name: a.campaign, spend: 0, clicks: 0, messages: 0, orders: 0, revenue: 0, adIds: new Set() });
+    const c = camp[a.campaign] || (camp[a.campaign] = { name: a.campaign, spend: 0, clicks: 0, messages: 0, orders: 0, revenue: 0, net: 0, items: {}, adIds: new Set() });
     c.spend += a.spend; c.clicks += a.clicks; c.messages += a.messages; c.adIds.add(a.adId);
   });
   const adToCamp = {}; Object.values(camp).forEach((c) => c.adIds.forEach((id) => (adToCamp[id] = c)));
   let linked = 0;
-  valid.forEach((o) => { const c = adToCamp[o.adId]; if (c) { c.orders++; c.revenue += o.revenue; linked++; } });
+  valid.forEach((o) => { const c = adToCamp[o.adId]; if (c) { c.orders++; c.revenue += o.revenue; linked++; if (isNet(o)) { c.net += o.revenue; o.items.forEach((it) => (c.items[it.name] = (c.items[it.name] || 0) + it.qty)); } } });
   ads.campaigns = Object.values(camp).map(({ adIds, ...c }) => c).sort((a, b) => b.spend - a.spend);
   ads.linkedOrders = linked;
   Object.entries(fb.daily || {}).forEach(([k, v]) => { if (days[k]) { days[k].spend += v.spend; days[k].messages += v.messages; } });
   const incomplete = inRange.filter((o) => o.missing.length).slice(0, 300).map((o) => ({ id: o.id, shop: o.shop, day: o.day, seller: o.seller, customer: o.customer, statusName: o.statusName, missing: o.missing }));
-  return { totals, byStatus, byShop: Object.values(shopsAgg).sort((a, b) => b.revenue - a.revenue), staff: Object.values(staff).sort((a, b) => b.revenue - a.revenue), daily: Object.entries(days).map(([day, v]) => ({ day, ...v })), ads, incomplete };
+  return { totals, byStatus, products: Object.values(prod).sort((a, b) => b.qty - a.qty), byShop: Object.values(shopsAgg).sort((a, b) => b.revenue - a.revenue), staff: Object.values(staff).sort((a, b) => b.revenue - a.revenue), daily: Object.entries(days).map(([day, v]) => ({ day, ...v })), ads, incomplete };
 }
 
 export async function GET(request) {

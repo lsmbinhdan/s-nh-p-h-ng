@@ -255,6 +255,22 @@
     </div>
     <div id="st-body" hidden>
       <div class="kpis6" id="st-kpis"></div>
+      <div class="card" id="pl-card">
+        <div class="card-h"><div class="ico"><svg class="i"><use href="#i-chart"/></svg></div><h2>Lãi lỗ</h2></div>
+        <div class="kpis6" id="pl-kpis"></div>
+        <div class="plbar" id="pl-bar"></div>
+        <div class="legend" id="pl-legend"></div>
+        <label class="f">Chi phí khác mỗi đơn gửi đi (ship, đóng gói, phí COD…)<input id="pl-extra" inputmode="numeric" data-money placeholder="VD: 25.000"></label>
+        <p class="hint">Lãi = doanh thu đơn không bị huỷ/hoàn − giá vốn số lọ đã bán − chi quảng cáo − chi phí khác. Giá vốn lấy từ mục Nhập hàng (đã gồm cước xe và phát sinh). Đơn hoàn không tính doanh thu nhưng vẫn tính chi phí khác. Đơn đang giao vẫn tính là bán được, nên số lãi gần đây có thể giảm nếu sau đó bị hoàn.</p>
+        <h3>Lãi lỗ theo ngày</h3><div class="chart" id="pl-chart"></div>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Lãi</span><span><i style="background:var(--bad)"></i>Lỗ</span></div>
+        <h3>Lãi lỗ theo chiến dịch</h3><div class="tbl"><table><thead><tr><th>Chiến dịch</th><th class="r">Chi QC</th><th class="r">Doanh thu</th><th class="r">Giá vốn</th><th class="r">Lãi/lỗ</th></tr></thead><tbody id="pl-camps"></tbody></table></div>
+        <p class="hint">Chỉ tính được cho đơn có gắn mã quảng cáo. Chi phí khác chưa trừ ở bảng này.</p>
+        <h3>Lãi gộp theo page</h3><div class="tbl"><table><thead><tr><th>Page</th><th class="r">Doanh thu</th><th class="r">Giá vốn</th><th class="r">Lãi gộp</th></tr></thead><tbody id="pl-shops"></tbody></table></div>
+        <p class="hint">Lãi gộp = doanh thu − giá vốn, chưa trừ quảng cáo (Facebook không cho biết quảng cáo thuộc page nào nếu đơn không gắn mã).</p>
+        <details><summary>Giá vốn từng sản phẩm đã bán</summary><div class="tbl"><table><thead><tr><th>Tên trên Pancake</th><th>Khớp với</th><th class="r">Lọ</th><th class="r">Giá vốn/lọ</th></tr></thead><tbody id="pl-prods"></tbody></table></div>
+        <p class="hint">App tự khớp tên sản phẩm trên Pancake với tên trong mục Sản phẩm. Dòng ghi "giá vốn TB" là chưa khớp được, đang tính bằng giá vốn trung bình mọi lọ; đặt tên sản phẩm trong app giống tên trên Pancake để tính chính xác.</p></details>
+      </div>
       <div class="card"><h3>Doanh thu và chi quảng cáo theo ngày</h3><div class="chart" id="st-chart"></div>
         <div class="legend"><span><i style="background:var(--accent)"></i>Doanh thu</span><span><i style="background:var(--warn)"></i>Chi quảng cáo</span></div></div>
       <div class="card"><h3>Theo từng page</h3><div class="tbl"><table><thead><tr><th>Page</th><th class="r">Đơn</th><th class="r">Huỷ</th><th class="r">Doanh thu</th><th class="r">Thiếu TT</th></tr></thead><tbody id="st-shops"></tbody></table></div></div>

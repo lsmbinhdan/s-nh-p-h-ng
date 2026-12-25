@@ -212,3 +212,8 @@ nav.tabs .bar.six button{font-size:10px;letter-spacing:-.01em;padding-inline:0}
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 30%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 30%,#000 75%,transparent)}
 }
 .band .me-btn,.band .bell{background:rgba(8,24,32,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+.plbar{display:flex;height:26px;border-radius:9px;overflow:hidden;background:var(--surface2);margin:12px 0 6px}
+.plbar>div{height:100%;min-width:2px}
+#pl-card h3{margin-top:16px}
+.stat .v.neg{color:var(--bad)}
