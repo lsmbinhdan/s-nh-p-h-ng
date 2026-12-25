@@ -330,6 +330,7 @@ function show(v) {
   history.replaceState(null, "", "/#" + v); window.scrollTo(0, 0); render();
   if (v === "thong-bao" && me) { const latest = S.notifs.reduce((m, n) => Math.max(m, n.createdAt || 0), 0); if (latest > (me.seenAt || 0)) upd("profiles", me.id, { seenAt: Date.now() }).catch(() => {}); }
   if (v === "don-qc" && !statsLoaded) { setRange("7"); loadStats(); }
+  if (v === "don-qc") loadShops();
 }
 window.addEventListener("hashchange", () => me && show(location.hash.slice(1)));
 $("bell").onclick = () => show("thong-bao");
@@ -412,6 +413,27 @@ async function loadStats() {
   catch (err) { $("st-status").textContent = err.message; }
   $("st-load").disabled = false;
 }
+async function loadShops() {
+  $("shop-card").hidden = !isOwner(); if (!isOwner()) return;
+  try {
+    const { shops } = await api("/api/shops");
+    $("shop-list").innerHTML = shops.length ? shops.map((s) => `<div class="item">${icon("tag", "")}<div class="body"><div class="h"><span class="t">${esc(s.name)}</span><button class="btn sm ghost" type="button" data-shop-del="${esc(s.id)}">Xoá</button></div><div class="meta">Mã cửa hàng ${esc(s.id)}</div></div></div>`).join("") : `<p class="empty">Chưa có cửa hàng nào. Thêm từng page ở dưới.</p>`;
+  } catch (err) { $("shop-list").innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+}
+$("shop-form").addEventListener("submit", async (e) => {
+  e.preventDefault(); showErr("sp-err", "");
+  const btn = e.target.querySelector("button"); btn.disabled = true; btn.textContent = "Đang kiểm tra khoá…";
+  try {
+    const r = await api("/api/shops", { method: "POST", body: { action: "add", id: $("sp-id").value.trim(), name: $("sp-name").value.trim(), key: $("sp-key").value.trim() } });
+    toast("Đã thêm " + r.name); $("sp-id").value = ""; $("sp-name").value = ""; $("sp-key").value = ""; await loadShops(); statsLoaded = false; loadStats();
+  } catch (err) { showErr("sp-err", err.message); }
+  btn.disabled = false; btn.textContent = "Thêm cửa hàng";
+});
+$("shop-list").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-shop-del]"); if (!b) return;
+  if (!confirm("Bỏ cửa hàng này khỏi thống kê?")) return;
+  try { await api("/api/shops", { method: "POST", body: { action: "delete", id: b.dataset.shopDel } }); await loadShops(); loadStats(); } catch (err) { toast(err.message); }
+});
 function renderStats(d, f, t) {
   const errs = [d.pancakeError && "Pancake: " + d.pancakeError, d.ads.error && "Facebook: " + d.ads.error].filter(Boolean);
   $("st-errors").hidden = !errs.length; $("st-errors").innerHTML = errs.map((x) => `<div>${esc(x)}</div>`).join("");
@@ -438,12 +460,13 @@ function renderStats(d, f, t) {
     svg += `<rect x="${cx + 1}" y="${y(x.spend)}" width="${bw}" height="${y(0) - y(x.spend)}" rx="2" fill="var(--warn)"><title>${fdate(x.day)}: chi QC ${money(x.spend)}</title></rect>`;
     if (i % every === 0) svg += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${x.day.slice(8, 10)}/${x.day.slice(5, 7)}</text>`; });
   $("st-chart").innerHTML = svg + "</svg>";
+  $("st-shops").innerHTML = (d.byShop || []).length ? d.byShop.map((s) => `<tr><td>${esc(s.name)}</td><td class="r">${fmt(s.valid)}</td><td class="r">${fmt(s.canceled)}</td><td class="r">${fmt(s.revenue)}</td><td class="r ${s.incomplete ? "neg" : ""}">${s.incomplete ? fmt(s.incomplete) : "đủ"}</td></tr>`).join("") : `<tr><td colspan="5" class="empty">Không có đơn trong khoảng này.</td></tr>`;
   $("st-staff").innerHTML = d.staff.length ? d.staff.map((s) => `<tr><td>${esc(s.name)}</td><td class="r">${fmt(s.valid)}</td><td class="r">${fmt(s.canceled)}</td><td class="r">${fmt(s.returned)}</td><td class="r">${fmt(s.revenue)}</td><td class="r ${s.incomplete ? "neg" : ""}">${s.incomplete ? fmt(s.incomplete) + " đơn" : "đủ"}${s.incomplete ? `<div class="hint" style="font-size:11px">${Object.entries(s.missingCount).map(([k, v]) => esc(k) + " " + v).join(", ")}</div>` : ""}</td></tr>`).join("") : `<tr><td colspan="6" class="empty">Không có đơn trong khoảng này.</td></tr>`;
   $("st-camps").innerHTML = A.campaigns.length ? A.campaigns.map((c) => `<tr><td>${esc(c.name)}</td><td class="r">${fmt(c.spend)}</td><td class="r">${fmt(c.messages)}</td><td class="r">${c.messages ? fmt(c.spend / c.messages) : "–"}</td><td class="r">${fmt(c.orders)}</td><td class="r">${fmt(c.revenue)}</td><td class="r">${c.spend && c.revenue ? (c.revenue / c.spend).toFixed(2) + "x" : "–"}</td></tr>`).join("") : `<tr><td colspan="7" class="empty">Không có chiến dịch chạy trong khoảng này.</td></tr>`;
   $("st-linkhint").textContent = A.campaigns.length ? `${fmt(A.linkedOrders)}/${fmt(T.valid)} đơn có gắn mã quảng cáo nên tính được đơn theo từng chiến dịch. Đơn không gắn mã chỉ tính vào tổng.` : "";
   const st = Object.entries(d.byStatus).sort((a, b) => b[1] - a[1]); const smax = Math.max(1, ...st.map((x) => x[1]));
   $("st-status-list").innerHTML = st.length ? st.map(([k, v]) => `<div class="sbar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${(v / smax) * 100}%"></div></div><b class="num">${fmt(v)}</b></div>`).join("") : `<p class="empty">Không có đơn.</p>`;
-  $("st-incomplete").innerHTML = d.incomplete.length ? d.incomplete.map((o) => `<div class="item">${icon("alert", "bad")}<div class="body"><div class="h"><span class="t">Đơn #${esc(o.id)}${o.customer ? " · " + esc(o.customer) : ""}</span><span class="pill muted">${esc(o.statusName)}</span></div><div class="meta">${fdate(o.day)} · ${esc(o.seller)} · thiếu: <b class="neg">${o.missing.map(esc).join(", ")}</b></div></div></div>`).join("") : `<p class="empty">Tất cả đơn đều đủ thông tin.</p>`;
+  $("st-incomplete").innerHTML = d.incomplete.length ? d.incomplete.map((o) => `<div class="item">${icon("alert", "bad")}<div class="body"><div class="h"><span class="t">Đơn #${esc(o.id)}${o.customer ? " · " + esc(o.customer) : ""}</span>${o.shop ? `<span class="pill">${esc(o.shop)}</span>` : ""}<span class="pill muted">${esc(o.statusName)}</span></div><div class="meta">${fdate(o.day)} · ${esc(o.seller)} · thiếu: <b class="neg">${o.missing.map(esc).join(", ")}</b></div></div></div>`).join("") : `<p class="empty">Tất cả đơn đều đủ thông tin.</p>`;
 }
 
 /* ---------- khởi động ---------- */

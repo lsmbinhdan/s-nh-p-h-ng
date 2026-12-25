@@ -239,10 +239,25 @@
       <p class="hint" id="st-status">Chọn khoảng ngày rồi bấm Xem số liệu.</p>
       <div class="warnbox" id="st-errors" hidden></div>
     </div>
+    <div class="card" id="shop-card" hidden>
+      <div class="card-h"><div class="ico blue"><svg class="i"><use href="#i-tag"/></svg></div><h2>Cửa hàng Pancake</h2></div>
+      <div class="list" id="shop-list"></div>
+      <form id="shop-form" novalidate>
+        <div class="row">
+          <label class="f">Tên page<input id="sp-name" placeholder="VD: Kim ngân skincare"></label>
+          <label class="f">Mã cửa hàng<input id="sp-id" inputmode="numeric" placeholder="Số sau /shop/"></label>
+        </div>
+        <label class="f">Khoá API của cửa hàng<input id="sp-key" type="password" autocomplete="off" placeholder="Cấu hình > Ứng dụng > API KEY"></label>
+        <p class="err" id="sp-err" hidden></p>
+        <button class="btn" type="submit">Thêm cửa hàng</button>
+      </form>
+      <p class="hint">Mỗi page là một cửa hàng trên Pancake POS. Mở cửa hàng, mã cửa hàng là dãy số sau /shop/ trên thanh địa chỉ; khoá API tạo ở Cấu hình > Ứng dụng > API KEY. Khoá chỉ lưu trên máy chủ, không ai xem lại được. Chỉ chủ app thấy ô này.</p>
+    </div>
     <div id="st-body" hidden>
       <div class="kpis6" id="st-kpis"></div>
       <div class="card"><h3>Doanh thu và chi quảng cáo theo ngày</h3><div class="chart" id="st-chart"></div>
         <div class="legend"><span><i style="background:var(--accent)"></i>Doanh thu</span><span><i style="background:var(--warn)"></i>Chi quảng cáo</span></div></div>
+      <div class="card"><h3>Theo từng page</h3><div class="tbl"><table><thead><tr><th>Page</th><th class="r">Đơn</th><th class="r">Huỷ</th><th class="r">Doanh thu</th><th class="r">Thiếu TT</th></tr></thead><tbody id="st-shops"></tbody></table></div></div>
       <div class="card"><h3>Nhân viên chốt đơn</h3><div class="tbl"><table><thead><tr><th>Nhân viên</th><th class="r">Đơn</th><th class="r">Huỷ</th><th class="r">Hoàn</th><th class="r">Doanh thu</th><th class="r">Thiếu thông tin</th></tr></thead><tbody id="st-staff"></tbody></table></div>
         <p class="hint">Đơn "thiếu thông tin" là đơn thiếu một trong: tên khách, số điện thoại đúng 10 số, địa chỉ, sản phẩm, giá tiền, người chốt.</p></div>
       <div class="card"><h3>Chiến dịch quảng cáo</h3><div class="tbl"><table><thead><tr><th>Chiến dịch</th><th class="r">Chi</th><th class="r">Tin nhắn</th><th class="r">Giá/tin</th><th class="r">Đơn</th><th class="r">Doanh thu</th><th class="r">ROAS</th></tr></thead><tbody id="st-camps"></tbody></table></div>

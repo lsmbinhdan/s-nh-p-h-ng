@@ -123,3 +123,12 @@ grant usage on schema public to anon, authenticated, service_role;
 grant select, insert, update, delete on public.profiles, public.products, public.suppliers, public.imports, public.payments, public.receipts, public.notifs to authenticated, service_role;
 grant all on public.push_config to service_role;
 grant execute on all functions in schema public to authenticated, service_role;
+
+-- ===== Cửa hàng Pancake (mỗi page một cửa hàng). Khoá API chỉ máy chủ đọc được =====
+create table if not exists public.pancake_shops (
+  id text primary key, name text not null default '', api_key text not null,
+  created_at bigint not null default (extract(epoch from now()) * 1000)::bigint
+);
+alter table public.pancake_shops enable row level security;
+revoke all on public.pancake_shops from anon, authenticated;
+grant all on public.pancake_shops to service_role;

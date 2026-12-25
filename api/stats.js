@@ -2,6 +2,7 @@
 // Chỉ chủ app và quản lý gọi được (kiểm tra ở đây, trên máy chủ). Khoá API nằm trong biến môi trường Vercel,
 // không bao giờ gửi xuống trình duyệt.
 import { json, fail, caller, env } from "./_lib.js";
+import { listShops } from "./shops.js";
 
 const FB_VER = "v21.0";
 const STATUS = { 0: "Mới", 17: "Chờ xác nhận", 11: "Chờ hàng", 20: "Đã đặt hàng", 1: "Đã xác nhận", 8: "Đang đóng hàng", 9: "Chờ chuyển hàng",
@@ -35,20 +36,19 @@ export function normOrder(o) {
     customer: String(pick(o.bill_full_name, o.customer?.name, "") || ""),
     adId: String(pick(o.ad_id, o.p_utm_content, "") || ""),
     source: String(pick(o.order_sources_name, o.page?.name, o.account_name, "") || ""),
+    shop: String(o.__shop || ""),
     qty: items.reduce((a, it) => a + num(it.quantity || 1), 0),
     missing,
   };
 }
 
-async function pancakeOrders(fromUnix, toUnix) {
-  const key = env("PANCAKE_API_KEY"), shop = env("PANCAKE_SHOP_ID");
-  if (!key || !shop) return { error: "Chưa cài khoá Pancake (PANCAKE_API_KEY, PANCAKE_SHOP_ID)" };
+async function shopOrders(shop, key, fromUnix, toUnix) {
   const all = []; let raw0 = null;
   for (let page = 1; page <= 40; page++) {
     const u = new URL(`https://pos.pages.fm/api/v1/shops/${encodeURIComponent(shop)}/orders`);
     u.search = new URLSearchParams({ api_key: key, page_size: "100", page_number: String(page), startDateTime: String(fromUnix), endDateTime: String(toUnix) });
-    const r = await fetch(u);
-    if (!r.ok) return { error: `Pancake trả lỗi ${r.status}. Kiểm tra lại khoá API và mã cửa hàng.` };
+    const r = await fetch(u).catch(() => null);
+    if (!r || !r.ok) return { error: `báo lỗi ${r ? r.status : "mạng"}, kiểm tra lại khoá API`, orders: all };
     const j = await r.json();
     const rows = Array.isArray(j.data) ? j.data : [];
     if (!raw0 && rows[0]) raw0 = rows[0];
@@ -57,6 +57,22 @@ async function pancakeOrders(fromUnix, toUnix) {
     if (page >= totalPages || !rows.length) break;
   }
   return { orders: all, raw0 };
+}
+
+// Lấy đơn của mọi cửa hàng: danh sách nhập trong app, cộng thêm cửa hàng cài bằng biến môi trường (nếu có).
+async function pancakeOrders(fromUnix, toUnix) {
+  const shops = (await listShops()).map((s) => ({ id: s.id, name: s.name, key: s.api_key }));
+  const envKey = env("PANCAKE_API_KEY");
+  env("PANCAKE_SHOP_ID").split(",").map((x) => x.trim()).filter(Boolean).forEach((id) => { if (envKey && !shops.some((s) => s.id === id)) shops.push({ id, name: "Cửa hàng " + id, key: envKey }); });
+  if (!shops.length) return { error: "Chưa thêm cửa hàng Pancake nào (chủ app thêm ở ô Cửa hàng Pancake phía trên)", orders: [], shops: [] };
+  const res = await Promise.all(shops.map((s) => shopOrders(s.id, s.key, fromUnix, toUnix)));
+  const orders = [], errors = []; let raw0 = null;
+  res.forEach((r, i) => {
+    r.orders.forEach((o) => { o.__shop = shops[i].name; orders.push(o); });
+    if (r.error) errors.push(`${shops[i].name}: ${r.error}`);
+    raw0 = raw0 || r.raw0;
+  });
+  return { orders, raw0, error: errors.join("; ") || undefined, shops: shops.map((s) => s.name) };
 }
 
 function actionVal(actions, types) {
@@ -112,6 +128,13 @@ export function aggregate(orders, fb, from, to) {
     if (RETURN.has(o.status)) s.returned++;
     if (o.missing.length) { s.incomplete++; o.missing.forEach((m) => (s.missingCount[m] = (s.missingCount[m] || 0) + 1)); }
   });
+  const shopsAgg = {};
+  inRange.forEach((o) => {
+    const k = o.shop || "Pancake";
+    const s = shopsAgg[k] || (shopsAgg[k] = { name: k, orders: 0, valid: 0, canceled: 0, revenue: 0, incomplete: 0 });
+    s.orders++; if (CANCEL.has(o.status)) s.canceled++; else { s.valid++; s.revenue += o.revenue; }
+    if (o.missing.length) s.incomplete++;
+  });
   const days = {};
   for (let d = new Date(from + "T00:00:00Z"); d <= new Date(to + "T00:00:00Z"); d = new Date(d.getTime() + 864e5)) days[d.toISOString().slice(0, 10)] = { orders: 0, revenue: 0, spend: 0, messages: 0 };
   valid.forEach((o) => { if (days[o.day]) { days[o.day].orders++; days[o.day].revenue += o.revenue; } });
@@ -128,8 +151,8 @@ export function aggregate(orders, fb, from, to) {
   ads.campaigns = Object.values(camp).map(({ adIds, ...c }) => c).sort((a, b) => b.spend - a.spend);
   ads.linkedOrders = linked;
   Object.entries(fb.daily || {}).forEach(([k, v]) => { if (days[k]) { days[k].spend += v.spend; days[k].messages += v.messages; } });
-  const incomplete = inRange.filter((o) => o.missing.length).slice(0, 300).map((o) => ({ id: o.id, day: o.day, seller: o.seller, customer: o.customer, statusName: o.statusName, missing: o.missing }));
-  return { totals, byStatus, staff: Object.values(staff).sort((a, b) => b.revenue - a.revenue), daily: Object.entries(days).map(([day, v]) => ({ day, ...v })), ads, incomplete };
+  const incomplete = inRange.filter((o) => o.missing.length).slice(0, 300).map((o) => ({ id: o.id, shop: o.shop, day: o.day, seller: o.seller, customer: o.customer, statusName: o.statusName, missing: o.missing }));
+  return { totals, byStatus, byShop: Object.values(shopsAgg).sort((a, b) => b.revenue - a.revenue), staff: Object.values(staff).sort((a, b) => b.revenue - a.revenue), daily: Object.entries(days).map(([day, v]) => ({ day, ...v })), ads, incomplete };
 }
 
 export async function GET(request) {
